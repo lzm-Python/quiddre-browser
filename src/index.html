@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline';" />
+<title>Quiddre</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="bar">
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="strip">
+    <div class="brand"><i class="bnode"></i><span>QUIDDRE</span></div>
+
+    <div class="trackwrap">
+      <div class="rail"></div>
+      <div class="tabs" id="tabs">
+        <button class="addtab" id="addtab" data-tip="新建标签页"></button>
+      </div>
+    </div>
+
+    <div class="hatch" id="hatch">
+      <div class="ports">
+        <button class="port" data-act="min" data-tip="最小化"><i class="g-min"></i></button>
+        <button class="port" data-act="max" data-tip="最大化"><i class="g-max"></i></button>
+        <button class="port close" data-act="close" data-tip="关闭"><i class="g-close"></i></button>
+      </div>
+      <div class="ring"><i></i></div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="navbtns">
+      <button class="gbtn" id="back" data-nav="back" data-tip="后退"><i class="a-back"></i></button>
+      <button class="gbtn" id="fwd" data-nav="forward" data-tip="前进"><i class="a-fwd"></i></button>
+      <button class="gbtn" id="rel" data-nav="reload" data-tip="刷新"><i class="a-rel"></i></button>
+    </div>
+
+    <form class="omni" id="omniForm" autocomplete="off">
+      <i class="lock" id="lock"></i>
+      <input id="omni" type="text" spellcheck="false" autocomplete="off" placeholder="输入网址或搜索内容" />
+    </form>
+
+    <div class="tools">
+      <button class="gbtn" id="dlbtn" data-tip="下载"><i class="a-dl"></i><b class="badge" id="dlbadge" hidden></b></button>
+      <button class="gbtn" id="menubtn" data-tip="菜单"><i class="a-menu"></i></button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-dl" hidden>
+    <div class="ptop"><span>下载</span><button id="dlclear">清空</button></div>
+    <div class="plist" id="dllist"></div>
+  </div>
+
+  <div class="panel" id="panel-menu" hidden>
+    <button class="mi" data-act="new"><span>新建标签页</span><em>Ctrl+T</em></button>
+    <button class="mi" data-act="incog"><span>无痕标签页</span><em>Ctrl+N</em></button>
+    <button class="mi" data-act="devtools"><span>开发者工具</span><em>F12</em></button>
+    <div class="msep"></div>
+    <div class="mabout">QUIDDRE BROWSER<em>0.1.0</em></div>
+  </div>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

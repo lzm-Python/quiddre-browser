@@ -2,6 +2,7 @@
 
 const { app, BaseWindow, WebContentsView, ipcMain, session, shell } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 const TOOLBAR_H = 96;      // 工具栏常态高度
 const PANEL_H = 430;       // 打开下拉面板时工具栏占用的高度
@@ -67,7 +68,11 @@ function createWindow() {
     frame: false,
     show: false,
     backgroundColor: '#060912',
-    title: 'Quiddre'
+    title: 'Quiddre',
+    icon: (() => {
+      const p = path.join(__dirname, 'src', 'icon.png');
+      return fs.existsSync(p) ? p : undefined;
+    })()
   });
 
   toolbar = new WebContentsView({

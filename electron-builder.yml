@@ -1,0 +1,47 @@
+appId: app.quiddre.browser
+productName: Quiddre Browser
+copyright: Copyright © 2026 Quiddre
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - main.js
+  - preload.js
+  - src/**
+  - package.json
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  artifactName: QuiddreBrowser-${version}-${arch}-${env.CHANNEL}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Quiddre Browser
+
+portable:
+  artifactName: QuiddreBrowser-${version}-portable.${ext}
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Network
+  synopsis: Quiddre Browser
+  executableName: quiddre-browser
+  artifactName: QuiddreBrowser-${version}-${arch}.${ext}
+
+deb:
+  depends:
+    - libnss3
+    - libgbm1
+    - libasound2
+    - libgtk-3-0

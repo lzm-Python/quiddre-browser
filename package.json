@@ -1,0 +1,17 @@
+{
+  "name": "quiddre-browser",
+  "version": "0.1.0",
+  "description": "Quiddre Browser - Chromium 内核浏览器外壳，为 Quiddre OS 设计",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux AppImage deb"
+  },
+  "author": "Quiddre",
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}

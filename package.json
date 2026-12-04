@@ -8,10 +8,15 @@
     "dist:win": "electron-builder --win --x64",
     "dist:linux": "electron-builder --linux AppImage deb"
   },
-  "author": "Quiddre",
+  "author": {
+    "name": "lzm-Python",
+    "email": "lzm-python@users.noreply.github.com"
+  },
   "license": "MIT",
   "private": true,
   "devDependencies": {
-    "electron": "^45.6.1"
-  }
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "desktopName": "quiddre-browser.desktop"
 }

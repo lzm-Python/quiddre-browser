@@ -37,11 +37,10 @@ linux:
   category: Network
   synopsis: Quiddre Browser
   executableName: quiddre-browser
+  icon: build/icon.png
+  desktop:
+    entry:
+      Name: Quiddre Browser
+      StartupWMClass: Quiddre
+      Categories: Network;WebBrowser;
   artifactName: QuiddreBrowser-${version}-${arch}.${ext}
-
-deb:
-  depends:
-    - libnss3
-    - libgbm1
-    - libasound2
-    - libgtk-3-0

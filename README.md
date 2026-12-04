@@ -23,8 +23,28 @@ preload.js           白名单 IPC 桥，只暴露工具栏需要的接口
 src/index.html       工具栏界面
 src/style.css        全部视觉，纯 CSS 绘制，无图片依赖
 src/app.js           工具栏交互逻辑
+scripts/gen-icon.sh  用 ImageMagick 生成图标，仓库不存二进制图标
 electron-builder.yml 打包配置
 ```
+
+图标不是随仓库发布的文件，克隆后先跑一次：
+
+```bash
+bash scripts/gen-icon.sh    # 需要 imagemagick
+```
+
+## Linux
+
+已在 Ubuntu 22.04（glibc 2.35）实机验证：启动、必应首页加载、Ctrl+T 新建标签、两个标签并存均正常。构建机 glibc 低于目标系统才安全，所以在 22.04 上打出来的包可以直接装进 Linux Mint 22.3（glibc 2.39）。
+
+无桌面环境时用 Xvfb 跑：
+
+```bash
+Xvfb :99 -screen 0 1920x1080x24 &
+DISPLAY=:99 npm start -- --no-sandbox
+```
+
+容器里以 root 运行、或有 AppArmor 限制的环境，才需要 `--no-sandbox`；正常桌面安装后用 deb 自带的 chrome-sandbox（SUID 4755）即可。
 
 ## 实现要点
 
@@ -53,11 +73,12 @@ electron-builder.yml 打包配置
 
 ```bash
 npm i -D electron-builder
-npm run dist:win      # Windows：NSIS 安装版 + portable 绿色版
-npm run dist:linux    # Linux：AppImage + deb
+bash scripts/gen-icon.sh   # 先出图标，否则 electron-builder 报缺图标
+npm run dist:win           # Windows：NSIS 安装版 + portable 绿色版
+npm run dist:linux         # Linux：AppImage + deb
 ```
 
-图标放在 `build/icon.png`，至少 512×512。Linux 包必须在 glibc 不低于目标系统的机器上构建，Linux Mint 22.3 对应 glibc 2.39。
+Linux 包必须在 glibc 不低于目标系统的机器上构建，Linux Mint 22.3 对应 glibc 2.39，在 Ubuntu 22.04 上构建出来的包向上兼容。deb 装到 `/opt/quiddre-browser/`，同时写入 `/usr/share/applications/quiddre-browser.desktop` 与 hicolor 图标。
 
 ## 已知限制
 
@@ -65,7 +86,8 @@ npm run dist:linux    # Linux：AppImage + deb
 - 页面加载失败时是空白页，没有错误页。
 - 工具栏的下拉面板靠临时扩大视图区域实现，不是独立窗口。
 - 中文界面硬编码在 HTML 里，还没做多语言。
+- 没有单实例锁，重复启动会开两个进程共用一个配置目录。
 
 ## 在 Quiddre OS 里的位置
 
-装到 `/opt/quiddre/browser/`，配 `/usr/share/applications/quiddre-browser.desktop`，作为系统第一方应用随 ISO 预装。AppImage 不适合放进只读 squashfs 的 Live 环境，发行版里用 deb。
+作为系统第一方应用随 ISO 预装，默认浏览器。AppImage 不适合放进只读 squashfs 的 Live 环境，发行版里用 deb。

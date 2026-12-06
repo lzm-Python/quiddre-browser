@@ -91,3 +91,9 @@ Linux 包必须在 glibc 不低于目标系统的机器上构建，Linux Mint 22
 ## 在 Quiddre OS 里的位置
 
 作为系统第一方应用随 ISO 预装，默认浏览器。AppImage 不适合放进只读 squashfs 的 Live 环境，发行版里用 deb。
+
+## 许可
+
+本项目代码采用 MIT 许可，全文见 [LICENSE](LICENSE)。可自由使用、修改、商用与闭源分发，只需保留版权与许可声明；作者不对使用后果承担责任。
+
+Electron、Chromium 及其依赖不适用 MIT：它们分别为 MIT、BSD 等各自许可，分发安装包时需随包附带 Electron 与 Chromium 的 LICENSE 文件（electron-builder 默认会汇入 licenses）；ImageMagick（仅用于生成图标）遵循其 ImageMagick 许可。

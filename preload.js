@@ -22,7 +22,11 @@ contextBridge.exposeInMainWorld('q', {
   revealDownload: (id) => ipcRenderer.send('dl:reveal', id),
   clearDownloads: () => ipcRenderer.send('dl:clear'),
 
+  theme: (t) => ipcRenderer.send('ui:theme', t),
+  getTheme: () => ipcRenderer.invoke('ui:theme-get'),
+
   onState: (cb) => ipcRenderer.on('ui:state', (_e, s) => cb(s)),
   onMaximized: (cb) => ipcRenderer.on('ui:maximized', (_e, v) => cb(v)),
-  onFocusAddress: (cb) => ipcRenderer.on('ui:focus-address', () => cb())
+  onFocusAddress: (cb) => ipcRenderer.on('ui:focus-address', () => cb()),
+  onTheme: (cb) => ipcRenderer.on('ui:theme', (_e, t) => cb(t))
 });

@@ -93,6 +93,8 @@ function renderTabs(s) {
 
 function pretty(u) {
   if (!u || u === 'about:blank') return '';
+  // 新标签页是本地文件，地址栏留空
+  if (/^file:/i.test(u) && /newtab\.html(\?|#|$)/i.test(u)) return '';
   return u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
 
@@ -203,8 +205,25 @@ document.querySelectorAll('#panel-menu .mi').forEach((btn) => {
     if (act === 'new') window.q.newTab();
     else if (act === 'incog') window.q.newIncognito();
     else if (act === 'devtools') window.q.devtools();
+    else if (act === 'theme') window.q.theme(currentTheme === 'dark' ? 'light' : 'dark');
   });
 });
+
+/* ---------- 主题 ---------- */
+
+const themeLabel = $('#themeLabel');
+let currentTheme = 'dark';
+
+function applyTheme(t) {
+  currentTheme = t === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = currentTheme;
+  if (themeLabel) {
+    themeLabel.textContent = currentTheme === 'dark' ? '切换到浅色' : '切换到深色';
+  }
+}
+
+window.q.onTheme(applyTheme);
+window.q.getTheme().then(applyTheme).catch(() => applyTheme('dark'));
 
 omni.addEventListener('focus', () => {
   editing = true;

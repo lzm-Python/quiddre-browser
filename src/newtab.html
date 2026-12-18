@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiddre Search</title>
+<script>
+  /* 主题在首屏渲染前确定，避免闪白 */
+  (function () {
+    var t = new URLSearchParams(location.search).get('theme');
+    if (t !== 'light' && t !== 'dark') {
+      try { t = localStorage.getItem('quiddre.theme'); } catch (e) { t = null; }
+    }
+    if (t !== 'light' && t !== 'dark') t = 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('quiddre.theme', t); } catch (e) { /* 忽略 */ }
+  })();
+</script>
+<style>
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:       #15161a;
+    --surface:  #232428;
+    --surface-2:#2a2b31;
+    --border:   rgba(255,255,255,.075);
+    --border-2: rgba(255,255,255,.15);
+    --ink:      #e7e8ec;
+    --dim:      #9c9fa8;
+    --dim-2:    #6a6d76;
+    --accent:   #6f9ee8;
+    --accent-soft: rgba(111,158,232,.13);
+    --shadow:   0 20px 56px -28px rgba(0,0,0,.9);
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg:       #f5f6f8;
+    --surface:  #ffffff;
+    --surface-2:#eef0f4;
+    --border:   rgba(20,22,28,.09);
+    --border-2: rgba(20,22,28,.2);
+    --ink:      #1b1c20;
+    --dim:      #5e626b;
+    --dim-2:    #8b8f98;
+    --accent:   #3b74d1;
+    --accent-soft: rgba(59,116,209,.1);
+    --shadow:   0 20px 56px -30px rgba(15,20,35,.35);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Inter","Segoe UI Variable Text","Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    transition:background .18s ease,color .18s ease;
+  }
+
+  /* 顶部轨道：一条极淡的横线，不带刻度 */
+  .rail{
+    position:fixed;
+    top:80px; left:6%; right:6%;
+    height:1px;
+    background:linear-gradient(90deg, transparent, var(--border) 20%, var(--border) 80%, transparent);
+  }
+
+  .stage{
+    position:relative;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    padding-top:186px;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-size:11px;
+    letter-spacing:.3em;
+    color:var(--dim);
+    text-transform:uppercase;
+    margin-bottom:36px;
+    font-weight:600;
+  }
+  .brand i{
+    width:5px; height:5px;
+    border-radius:2px;
+    background:var(--accent);
+    opacity:.85;
+  }
+
+  /* 搜索框通过一小段线挂在轨道上 */
+  .holder{position:relative}
+  .holder::before{
+    content:"";
+    position:absolute;
+    left:50%; top:-40px;
+    width:1px; height:40px;
+    background:var(--border-2);
+  }
+  .holder::after{
+    content:"";
+    position:absolute;
+    left:calc(50% - 2px); top:-44px;
+    width:5px; height:5px;
+    border-radius:1.5px;
+    background:var(--accent);
+  }
+
+  form{
+    position:relative;
+    width:min(720px, 78vw);
+    height:60px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:0 8px 0 20px;
+    border-radius:12px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    box-shadow:var(--shadow);
+    transition:border-color .18s ease, background .18s ease;
+  }
+  form:hover{border-color:var(--border-2)}
+  form:focus-within{
+    border-color:var(--border-2);
+    background:var(--surface);
+  }
+  input{
+    flex:1;
+    min-width:0;
+    height:100%;
+    border:0;
+    outline:0;
+    background:transparent;
+    color:var(--ink);
+    font-size:17px;
+    letter-spacing:.01em;
+    font-family:inherit;
+  }
+  input::placeholder{color:var(--dim-2)}
+
+  button[type=submit]{
+    flex:none;
+    width:44px; height:44px;
+    border-radius:9px;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    color:var(--dim);
+    font-size:15px;
+    cursor:pointer;
+    display:grid; place-items:center;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  button[type=submit]:hover{background:var(--accent-soft); color:var(--accent); border-color:var(--accent)}
+  button[type=submit]:active{transform:scale(.96)}
+
+  /* 引擎选择 */
+  .engines{
+    display:flex;
+    gap:6px;
+    margin-top:24px;
+    flex-wrap:wrap;
+    justify-content:center;
+    max-width:min(720px,78vw);
+  }
+  .eng{
+    position:relative;
+    padding:7px 14px;
+    border-radius:7px;
+    font-size:12.5px;
+    color:var(--dim);
+    background:transparent;
+    border:1px solid transparent;
+    cursor:pointer;
+    user-select:none;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .eng:hover{color:var(--ink); background:var(--surface)}
+  .eng.on{
+    color:var(--accent);
+    background:var(--accent-soft);
+    border-color:var(--accent);
+    font-weight:500;
+  }
+
+  .hint{
+    margin-top:auto;
+    padding-bottom:56px;
+    font-size:11.5px;
+    color:var(--dim-2);
+    letter-spacing:.04em;
+  }
+  .hint b{color:var(--dim); font-weight:600}
+
+  /* 自定义模板弹层 */
+  .sheet{
+    position:fixed; inset:0;
+    display:none;
+    place-items:center;
+    background:rgba(10,11,14,.5);
+    backdrop-filter:blur(4px);
+  }
+  html[data-theme="light"] .sheet{background:rgba(20,24,34,.28)}
+  .sheet.open{display:grid}
+  .sheet .panel{
+    width:min(520px,84vw);
+    padding:26px 26px 22px;
+    border-radius:14px;
+    background:var(--surface);
+    border:1px solid var(--border-2);
+    box-shadow:var(--shadow);
+  }
+  .sheet h3{
+    margin:0 0 8px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:.02em;
+  }
+  .sheet p{
+    margin:0 0 18px;
+    font-size:12px;
+    line-height:1.75;
+    color:var(--dim);
+  }
+  .sheet code{color:var(--accent); font-family:ui-monospace,Consolas,monospace}
+  .sheet input{
+    width:100%; height:42px;
+    padding:0 13px;
+    border-radius:8px;
+    border:1px solid var(--border-2);
+    background:var(--bg);
+    color:var(--ink);
+    font-size:13px;
+    outline:0;
+    font-family:ui-monospace,Consolas,monospace;
+  }
+  .sheet input:focus{border-color:var(--accent)}
+  .sheet .row{
+    display:flex; gap:9px; justify-content:flex-end;
+    margin-top:20px;
+  }
+  .sheet .row button{
+    height:34px; padding:0 16px;
+    border-radius:7px;
+    font-size:12.5px;
+    cursor:pointer;
+    border:1px solid var(--border-2);
+    background:transparent;
+    color:var(--dim);
+    font-family:inherit;
+    transition:background .15s,color .15s;
+  }
+  .sheet .row button:hover{background:var(--surface-2); color:var(--ink)}
+  .sheet .row button.ok{
+    border-color:var(--accent);
+    background:var(--accent-soft);
+    color:var(--accent);
+  }
+  .sheet .row button.ok:hover{background:var(--accent); color:#fff}
+
+  /* 版权 */
+  .copy{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    padding:6px 10px 7px;
+    font-size:10.5px;
+    line-height:1.6;
+    text-align:center;
+    letter-spacing:.02em;
+    color:var(--dim-2);
+    pointer-events:none;
+  }
+</style>
+</head>
+<body>
+  <div class="rail"></div>
+
+  <div class="stage">
+    <div class="brand"><i></i>Quiddre Search</div>
+
+    <div class="holder">
+      <form id="f" autocomplete="off">
+        <input id="q" placeholder="搜索，或输入网址" spellcheck="false" autofocus>
+        <button type="submit" aria-label="搜索">↵</button>
+      </form>
+    </div>
+
+    <div class="engines" id="engines"></div>
+
+    <div class="hint"><b>Tab</b> 切换引擎　<b>Enter</b> 搜索　<b>/</b> 聚焦</div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="panel">
+      <h3>自定义搜索模板</h3>
+      <p>把关键词的位置写成 <code>%s</code>。例如<br><code>https://example.com/search?q=%s</code></p>
+      <input id="tpl" placeholder="https://example.com/search?q=%s" spellcheck="false">
+      <div class="row">
+        <button id="cancel">取消</button>
+        <button class="ok" id="save">保存并使用</button>
+      </div>
+    </div>
+  </div>
+
+<div class="copy">© 2026 Quiddre (LZM). All Rights Reserved.<br>本软件为 Quiddre 生态系统的一部分，遵循开源协议，30年不闭源。</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'quiddre.search.engine';
+  var TPLKEY = 'quiddre.search.tpl';
+
+  var ENGINES = [
+    { id: 'metaso', name: '秘塔', url: 'https://metaso.cn/?q=%s' },
+    { id: 'bing',   name: '必应', url: 'https://cn.bing.com/search?q=%s' },
+    { id: 'brave',  name: 'Brave', url: 'https://search.brave.com/search?q=%s' },
+    { id: 'mojeek', name: 'Mojeek', url: 'https://www.mojeek.com/search?q=%s' },
+    { id: 'baidu',  name: '百度', url: 'https://www.baidu.com/s?wd=%s' },
+    { id: 'custom', name: '自定义', url: '' }
+  ];
+
+  var $q = document.getElementById('q');
+  var $f = document.getElementById('f');
+  var $list = document.getElementById('engines');
+  var $sheet = document.getElementById('sheet');
+  var $tpl = document.getElementById('tpl');
+
+  var current = localStorage.getItem(KEY) || 'metaso';
+  var tpl = localStorage.getItem(TPLKEY) || '';
+  if (current === 'custom' && !tpl) current = 'metaso';
+
+  function engineOf(id) {
+    for (var i = 0; i < ENGINES.length; i++) {
+      if (ENGINES[i].id === id) return ENGINES[i];
+    }
+    return ENGINES[0];
+  }
+
+  function isUrl(s) {
+    if (/^(https?|file|about):/i.test(s)) return true;
+    if (/^localhost(:\d+)?(\/|$)/i.test(s)) return true;
+    if (/^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/|$)/.test(s)) return true;
+    if (!/\s/.test(s) && /^[^\s\/]+\.[^\s\/]{2,}/.test(s)) return true;
+    return false;
+  }
+
+  function render() {
+    $list.innerHTML = '';
+    for (var i = 0; i < ENGINES.length; i++) {
+      (function (e) {
+        var d = document.createElement('div');
+        d.className = 'eng' + (e.id === current ? ' on' : '');
+        d.textContent = e.name;
+        d.addEventListener('click', function () {
+          if (e.id === 'custom') {
+            $tpl.value = tpl;
+            $sheet.classList.add('open');
+            setTimeout(function () { $tpl.focus(); }, 30);
+            return;
+          }
+          current = e.id;
+          localStorage.setItem(KEY, current);
+          render();
+          $q.focus();
+        });
+        $list.appendChild(d);
+      })(ENGINES[i]);
+    }
+  }
+
+  function go(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return;
+
+    if (isUrl(s)) {
+      location.href = /^(https?|file|about):/i.test(s) ? s
+        : (s.indexOf('/') === -1 ? 'https://' + s + '/' : 'https://' + s);
+      return;
+    }
+
+    var e = engineOf(current);
+    var base = e.id === 'custom' ? tpl : e.url;
+    if (!base || base.indexOf('%s') === -1) {
+      $tpl.value = base || '';
+      $sheet.classList.add('open');
+      return;
+    }
+    location.href = base.replace('%s', encodeURIComponent(s));
+  }
+
+  $f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    go($q.value);
+  });
+
+  document.getElementById('cancel').addEventListener('click', function () {
+    $sheet.classList.remove('open');
+    $q.focus();
+  });
+
+  document.getElementById('save').addEventListener('click', function () {
+    var v = $tpl.value.trim();
+    if (!v || v.indexOf('%s') === -1) {
+      $tpl.focus();
+      return;
+    }
+    tpl = v;
+    localStorage.setItem(TPLKEY, v);
+    current = 'custom';
+    localStorage.setItem(KEY, 'custom');
+    $sheet.classList.remove('open');
+    render();
+    $q.focus();
+  });
+
+  $tpl.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      document.getElementById('save').click();
+    } else if (ev.key === 'Escape') {
+      $sheet.classList.remove('open');
+      $q.focus();
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if ($sheet.classList.contains('open')) return;
+    if (ev.key === '/' && document.activeElement !== $q) {
+      ev.preventDefault();
+      $q.focus();
+      $q.select();
+      return;
+    }
+    if (ev.key === 'Tab' && document.activeElement === $q) {
+      ev.preventDefault();
+      var idx = 0;
+      for (var i = 0; i < ENGINES.length; i++) {
+        if (ENGINES[i].id === current) idx = i;
+      }
+      var next = ENGINES[(idx + (ev.shiftKey ? ENGINES.length - 1 : 1)) % ENGINES.length];
+      if (next.id === 'custom') {
+        $tpl.value = tpl;
+        $sheet.classList.add('open');
+        return;
+      }
+      current = next.id;
+      localStorage.setItem(KEY, current);
+      render();
+    }
+  });
+
+  $q.focus();
+  render();
+})();
+</script>
+</body>
+</html>

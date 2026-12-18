@@ -4,10 +4,47 @@ const { app, BaseWindow, WebContentsView, ipcMain, session, shell } = require('e
 const path = require('path');
 const fs = require('fs');
 
+const { pathToFileURL } = require('url');
+
 const TOOLBAR_H = 96;      // 工具栏常态高度
 const PANEL_H = 430;       // 打开下拉面板时工具栏占用的高度
-const SEARCH = 'https://www.bing.com/search?q=';
-const HOME = 'https://www.bing.com';
+const SEARCH = 'https://metaso.cn/?q=';
+const NEWTAB = pathToFileURL(path.join(__dirname, 'src', 'newtab.html')).href;
+
+const BG = { dark: '#17181c', light: '#f5f6f8' };
+let theme = 'dark';
+
+function homeUrl() {
+  return NEWTAB + '?theme=' + theme;
+}
+
+/* 主题持久化：userData/theme.txt */
+function themeFile() {
+  return path.join(app.getPath('userData'), 'theme.txt');
+}
+
+function loadTheme() {
+  try {
+    const t = fs.readFileSync(themeFile(), 'utf8').trim();
+    if (t === 'dark' || t === 'light') theme = t;
+  } catch (_) { /* 不存在就用默认 */ }
+}
+
+function saveTheme(t) {
+  try { fs.writeFileSync(themeFile(), t, 'utf8'); } catch (_) { /* 忽略写入失败 */ }
+}
+
+/* 把所有已打开的新标签页同步到当前主题，不重新加载 */
+function broadcastTheme() {
+  for (const [, item] of views) {
+    const u = item.meta.url || '';
+    if (u.indexOf('newtab.html') !== -1) {
+      item.wc.executeJavaScript(
+        `document.documentElement.dataset.theme=${JSON.stringify(theme)}`
+      ).catch(() => {});
+    }
+  }
+}
 
 let win = null;
 let toolbar = null;
@@ -67,12 +104,8 @@ function createWindow() {
     minHeight: 560,
     frame: false,
     show: false,
-    backgroundColor: '#060912',
-    title: 'Quiddre',
-    icon: (() => {
-      const p = path.join(__dirname, 'src', 'icon.png');
-      return fs.existsSync(p) ? p : undefined;
-    })()
+    backgroundColor: BG[theme],
+    title: 'Quiddre'
   });
 
   toolbar = new WebContentsView({
@@ -131,7 +164,7 @@ function createTab({ url = 'about:blank', incognito = false, activateTab = true 
       spellcheck: false
     }
   });
-  view.setBackgroundColor('#0b1020');
+  view.setBackgroundColor(BG[theme]);
 
   const wc = view.webContents;
   const meta = { id, title: '新标签页', url: '', favicon: '', loading: false, incognito };
@@ -194,7 +227,7 @@ function closeTab(id) {
     active = null;
     const next = order[Math.min(idx, order.length - 1)];
     if (next) activate(next);
-    else createTab({ url: HOME });
+    else createTab({ url: homeUrl() });
   } else {
     push();
   }
@@ -317,10 +350,10 @@ function bindKeys(wc) {
     const ctrl = input.control || input.meta;
     const key = (input.key || '').toLowerCase();
 
-    if (ctrl && key === 't' && !input.shift) { event.preventDefault(); createTab({ url: HOME }); }
+    if (ctrl && key === 't' && !input.shift) { event.preventDefault(); createTab({ url: homeUrl() }); }
     else if (ctrl && key === 't' && input.shift) { event.preventDefault(); reopenClosed(); }
     else if (ctrl && key === 'w') { event.preventDefault(); if (active) closeTab(active); }
-    else if (ctrl && key === 'n') { event.preventDefault(); createTab({ url: HOME, incognito: true }); }
+    else if (ctrl && key === 'n') { event.preventDefault(); createTab({ url: homeUrl(), incognito: true }); }
     else if (ctrl && key === 'l') { event.preventDefault(); send('ui:focus-address'); }
     else if (ctrl && key === 'r') { event.preventDefault(); navAction('reload'); }
     else if (key === 'f5') { event.preventDefault(); navAction('reload'); }
@@ -337,8 +370,20 @@ function bindKeys(wc) {
 ipcMain.on('ui:ready', () => { push(); send('ui:maximized', win.isMaximized()); });
 ipcMain.on('ui:panel', (_e, open) => { panelOpen = !!open; refreshHeight(); });
 
-ipcMain.on('tab:new', () => createTab({ url: HOME }));
-ipcMain.on('tab:new-incognito', () => createTab({ url: HOME, incognito: true }));
+ipcMain.handle('ui:theme-get', () => theme);
+
+ipcMain.on('ui:theme', (_e, t) => {
+  if (t !== 'dark' && t !== 'light') return;
+  if (t === theme) return;
+  theme = t;
+  saveTheme(t);
+  if (win && !win.isDestroyed()) win.setBackgroundColor(BG[theme]);
+  broadcastTheme();
+  send('ui:theme', theme);
+});
+
+ipcMain.on('tab:new', () => createTab({ url: homeUrl() }));
+ipcMain.on('tab:new-incognito', () => createTab({ url: homeUrl(), incognito: true }));
 ipcMain.on('tab:close', (_e, id) => closeTab(id));
 ipcMain.on('tab:switch', (_e, id) => activate(id));
 
@@ -366,8 +411,9 @@ ipcMain.on('app:devtools', () => {
 /* ---------------- 生命周期 ---------------- */
 
 app.whenReady().then(() => {
+  loadTheme();
   createWindow();
-  createTab({ url: HOME });
+  createTab({ url: homeUrl() });
 
   app.on('activate', () => {
     if (!win) createWindow();
